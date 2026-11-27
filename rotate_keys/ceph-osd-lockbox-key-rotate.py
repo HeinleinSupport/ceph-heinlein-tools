@@ -7,6 +7,7 @@
 
 import configparser
 import re
+import os.path
 from ceph_volume.api import lvm
 from ceph_volume import process
 
@@ -46,6 +47,17 @@ def update_osd_lockbox_key(lvs: list):
     for lv in lvs:
         print(f"Updating {lv}")
         lv.set_tag("ceph.cephx_lockbox_secret", new_secret)
+
+    cluster_id = lvs[0].tags["ceph.cluster_fsid"]
+    osd_id = lvs[0].tags["ceph.osd_id"]
+
+    lockbox_keyring_file = f"/var/lib/ceph/{cluster_id}/osd.{osd_id}/lockbox.keyring"
+
+    if os.path.exists(lockbox_keyring_file):
+        print(f"Updating {lockbox_keyring_file}")
+        with open(lockbox_keyring_file, "w") as lockbox_keyring:
+            lockbox_keyring.write(f"[client.osd-lockbox.{osd_uuid}]\n")
+            lockbox_keyring.write(f"    key = {new_secret}\n")
 
 
 def rotate_osd_lockbox_key(osd_uuid: str) -> str:
