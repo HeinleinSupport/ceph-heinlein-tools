@@ -33,7 +33,7 @@ cluster.connect()
 
 res = cluster.command_mon("orch ps")
 if res[0] == 0:
-    daemons = list(map(lambda x: x.get("daemon_name"), json.loads(res[1])))
+    daemons = [x.get("daemon_name") for x in json.loads(res[1])]
 
 res = cluster.command_mon("health", params={'detail': 'detail'})
 if res[0] == 0:
@@ -42,8 +42,9 @@ if res[0] == 0:
     for client in insecure_clients:
         client_name = client.get("message", "").split(" ")[1]
         if client_name.startswith("client."):
-            if client_name[7:] in daemons:
+            daemon_name = client_name[7:]
+            if daemon_name in daemons:
                 print(f"ceph auth rotate --key-type=aes256k {client_name}")
-                print(f"ceph orch daemon redeploy {client_name[7:]}")
-            if client_name[7:17] == "bootstrap-":
+                print(f"ceph orch daemon redeploy {daemon_name}")
+            if daemon_name.startswith("bootstrap-"):
                 print(f"ceph auth rotate --key-type=aes256k {client_name}")
