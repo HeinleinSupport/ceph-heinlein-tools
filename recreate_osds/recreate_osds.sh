@@ -46,7 +46,6 @@ for s in $SPECS; do
 done
 
 ceph orch osd rm $OSDS --replace --zap
-ceph orch osd rm status
 
 # read -p "Press ENTER to continue when OSDs have been removed: " e
 
@@ -54,7 +53,7 @@ while ceph orch osd rm status | grep $HOSTNAME; do
   sleep 10s
 done
 
-for s in SPECS; do
+for s in $SPECS; do
   ceph orch set-managed osd.$s
 done
 
