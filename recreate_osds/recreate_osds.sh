@@ -32,7 +32,7 @@ ceph balancer on
 
 # read -p "Press ENTER to continue when rebalancing has finished: " e
 
-while [ $( ceph osd df tree $HOSTNAME --format=json | jq .summary.total_kb ) -ne 0 ]; do
+while [ $( ceph osd df tree $HOSTNAME --format=json | jq 'def osd_pgs: [.nodes[] | select(.type == "osd") | .pgs]; def osd_pgs_sum: osd_pgs | add // 0; osd_pgs_sum' ) -ne 0 ]; do
   sleep 10s
 done
 
@@ -41,7 +41,7 @@ SPECS=$( for o in $OSDS; do ceph osd metadata $o | jq -r .osdspec_affinity; done
 ceph osd set norebalance
 ceph balancer off
 
-for s in SPECS; do
+for s in $SPECS; do
   ceph orch set-unmanaged osd.$s
 done
 
