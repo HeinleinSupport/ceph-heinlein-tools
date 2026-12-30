@@ -8,16 +8,16 @@
 # https://docs.clyso.com/docs/kb/cephadm/how-to-recreate-osds/
 #
 
-HOSTNAME="$1"
+OSDHOST="$1"
 
-if [ -z "$HOSTNAME" ]; then
+if [ -z "$OSDHOST" ]; then
   echo "Please give a hostname as argument"
   exit 1
 fi
 
 set -x
 
-OSDS=$( ceph osd tree-from $HOSTNAME | awk '/osd\./ { print $1;}' | sort -n )
+OSDS=$( ceph osd tree-from $OSDHOST | awk '/osd\./ { print $1;}' | sort -n )
 
 ceph osd set norebalance
 ceph balancer off
@@ -32,7 +32,7 @@ ceph balancer on
 
 # read -p "Press ENTER to continue when rebalancing has finished: " e
 
-while [ $( ceph osd df tree $HOSTNAME --format=json | jq 'def osd_pgs: [.nodes[] | select(.type == "osd") | .pgs]; def osd_pgs_sum: osd_pgs | add // 0; osd_pgs_sum' ) -ne 0 ]; do
+while [ $( ceph osd df tree $OSDHOST --format=json | jq 'def osd_pgs: [.nodes[] | select(.type == "osd") | .pgs]; def osd_pgs_sum: osd_pgs | add // 0; osd_pgs_sum' ) -ne 0 ]; do
   sleep 10s
 done
 
@@ -49,7 +49,7 @@ ceph orch osd rm $OSDS --replace --zap
 
 # read -p "Press ENTER to continue when OSDs have been removed: " e
 
-while ceph orch osd rm status | grep $HOSTNAME; do
+while ceph orch osd rm status | grep $OSDHOST; do
   sleep 10s
 done
 
@@ -58,11 +58,8 @@ for s in $SPECS; do
 done
 
 # Waiting for new OSDs
-
-NEWOSDS=$( ceph osd tree-from $HOSTNAME | awk '/osd\./ { print $1;}' | sort -n )
-while [ "$OSDS" != "$NEWOSDS" ]; do
+while ! ceph osd tree-from $OSDHOST --format=json | jq -e '([.nodes[] | select(.type == "osd")] as $osds | ($osds | length > 0) and all($osds[]; .status == "up"))'; do
   sleep 10
-  NEWOSDS=$( ceph osd tree-from $HOSTNAME | awk '/osd\./ { print $1;}' | sort -n )
 done
 
 ceph osd in $OSDS
