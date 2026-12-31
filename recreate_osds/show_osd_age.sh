@@ -5,8 +5,6 @@
 #
 # GPL 2.0
 #
-# https://docs.clyso.com/docs/kb/cephadm/how-to-recreate-osds/
-#
 
 OSDHOST="$1"
 
