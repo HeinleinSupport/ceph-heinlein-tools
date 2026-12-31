@@ -20,6 +20,7 @@ set -x
 OSDS=$( ceph osd tree-from $OSDHOST | awk '/osd\./ { print $1;}' | sort -n )
 
 ceph osd set norebalance
+ceph osd set nobackfill
 ceph balancer off
 ceph osd out $OSDS
 
@@ -30,6 +31,7 @@ sleep 2s
 upmap-remapped.py | bash -x
 
 ceph osd unset norebalance
+ceph osd unset nobackfill
 ceph balancer on
 
 # read -p "Press ENTER to continue when rebalancing has finished: " e
@@ -41,6 +43,7 @@ done
 SPECS=$( for o in $OSDS; do ceph osd metadata $o | jq -r .osdspec_affinity; done | sort -u )
 
 ceph osd set norebalance
+ceph osd set nobackfill
 ceph balancer off
 
 for s in $SPECS; do
@@ -73,5 +76,6 @@ sleep 2s
 upmap-remapped.py  | bash -x
 
 ceph osd unset norebalance
+ceph osd unset nobackfill
 ceph balancer on
 
